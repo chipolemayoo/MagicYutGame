@@ -22,8 +22,8 @@ public class MenuPanel extends JPanel {
         setLayout(null);
 
         //게임의 타이틀
-        lblTitle = new JLabel(new ImageIcon("images/Title.PNG"));
-        lblTitle.setBounds(220, 150, 600, 120);
+        lblTitle = new JLabel(new ImageIcon("images/Title.png"));
+        lblTitle.setBounds(270, 80, 460, 292);
         lblTitle.setVisible(true);
         add(lblTitle);
 

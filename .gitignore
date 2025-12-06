@@ -1,2 +1,6 @@
-# Project exclude paths
-/out/
+# 이클립스/자바 컴파일 파일 제외
+bin/
+*.class
+
+# 맥(Mac) 시스템 파일 제외 (혹시 모를)
+.DS_Store

@@ -2,8 +2,6 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 
 public class LocationAbility {
-
-
     public static class GoHome extends Ability{
 
         Player opponent;
@@ -45,8 +43,6 @@ public class LocationAbility {
             public void mousePressed(MouseEvent e) {}
         }
     }
-
-
 
     public static class UpSideDown extends Ability {
         public int[] Destination = new int [8];
@@ -122,12 +118,8 @@ public class LocationAbility {
             for(i = 0; i < LeftCount; i++) _data.moveAllPawns(_data.leftPlayer, CurrentIdx[i], Destination[i]);
             for(i = LeftCount; i < CurrentCount; i++) _data.moveAllPawns(_data.rightPlayer, CurrentIdx[i], Destination[i]);
 
-
         }
-
     }
-
-
 
 
     public static class Exchange extends Ability {

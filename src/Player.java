@@ -6,13 +6,13 @@ public class Player {
     public Pawn[]      pawns;
     public int         score;
     public Ability[]   abilities;
-    public boolean     isMyTurn, isNowAbility1Use, isNowAbility2Use;
+    public boolean isNowAbility1Use, isNowAbility2Use;
+    public boolean     isMyTurn;
     public int        pawnImgWidth, pawnImgHeight;
 
     public JLabel       imgPlayer, lblTurn;
     public ImageIcon[]    iconPalyer;
-
-
+    
     public Player(String img, int width, int height){
 
         pawnImgWidth = width;

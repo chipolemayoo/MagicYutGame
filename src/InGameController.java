@@ -67,7 +67,6 @@ public class InGameController {
     }
 
     private class MoveSelectedPawn implements MouseListener {   //플레이어의 말을 클릭했을 때 보여진 미리보기 말을 클락하면 발생하는 이벤트 리스너
-
         @Override
         public void mouseReleased(MouseEvent e) {
             Pawn p = (Pawn)e.getSource();
@@ -88,10 +87,22 @@ public class InGameController {
 
             //현재 플레이어의 말이 전부 완주하면 game end -> 대화상자
             if(_data.activatedPlayer.score ==4){    //말 4개가 모두 완주
+            		SoundManager.playEffect("finish.wav");
+            		
                 String str;
+                String winnerName; // 저장할 이름 변수
+                
                 //승자에 따라 메시지 설정
-                if(_data.activatedPlayer== _data.leftPlayer) str="Left Player Win!! \n Do you want new Game?" ;
-                else str= "Right Player Win!! \n Do you want new Game?";
+                if(_data.activatedPlayer== _data.leftPlayer) {
+                		str="Left Player Win!! \n Do you want new Game?";
+                		winnerName = "Left Player";
+                }
+                else {
+                		str= "Right Player Win!! \n Do you want new Game?";
+                		winnerName = "Right Player";
+                }
+                
+                ScoreManager.saveScore(winnerName);
 
                 JOptionPane dialog = new JOptionPane();
                 int result = JOptionPane.showConfirmDialog( _view, str,"Game End",JOptionPane.YES_NO_OPTION);   //게임을 계속 진행할 지  묻기
@@ -191,6 +202,9 @@ public class InGameController {
             }
 
             _view.lblThrowing.start();  //윷 던지는 모습 보여주기
+            
+            SoundManager.playEffect("throw.wav");
+            
             btn.setEnabled(false);
 
             _view.lblThrowing.setResult(_data.throwResult); //Yut으로 결과값보내서 결과이미지 띄우기

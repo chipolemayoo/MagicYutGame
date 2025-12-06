@@ -1,6 +1,7 @@
 import javax.swing.*;
 import java.awt.*;
-import java.util.ArrayList;
+//import java.util.ArrayList;
+import java.util.Vector;
 
 public class InGameData {
     public Player  leftPlayer, rightPlayer;     //게임을 진행할 플레이어 두 명
@@ -15,7 +16,8 @@ public class InGameData {
 
     public Player activatedPlayer;  //현재 턴을 진행중인 플레이어
 
-    public ArrayList<ThrowData> previewPawns;   //말 이동에 쓰일 "윷 던지기 결과데이터"를 저장하는 리스트
+    // public ArrayList<ThrowData> previewPawns;//말 이동에 쓰일 "윷 던지기 결과데이터"를 저장하는 리스트
+    public Vector<ThrowData> previewPawns;
     public int throwableNCnt;   //남은 던질 수 있는 횟수
 
 
@@ -33,7 +35,8 @@ public class InGameData {
         throwResult = 0;
         activatedPlayer = leftPlayer;   //왼쪽 플레이어부터 게임 진행 시작
 
-        previewPawns = new ArrayList<ThrowData>();  //던지기 결과 리스트 생성
+        // previewPawns = new ArrayList<ThrowData>();  //던지기 결과 리스트 생성
+        previewPawns = new Vector<ThrowData>();
 
         //플레이어 움직이는 사진지정
         leftPlayer.iconPalyer[0]= new ImageIcon("images/Left_move.gif");
@@ -98,9 +101,6 @@ public class InGameData {
         boardIndexer[29].nextIndex = 15;
         boardIndexer[20].nextIndex = 0;
 
-
-
-
         //윷던지고 결과 텍스트 이미지 변경
         iconYutTextName[0]="images/imgDO.png";
         iconYutTextName[1]="images/imgGAE.png";
@@ -116,9 +116,8 @@ public class InGameData {
 
     }//constructor
 
-    /////////////////////////
+
     ///말 이동 관련 메소드///
-    ////////////////////////
     public void findNextPoint(ThrowData data){  //파라미터로 받은 결과데이터를 이용해 선택된 말이 가게 될 위치를 찾는 메소드
         data.preview.setIcon(new ImageIcon(focusedPawn.ImgSource()));   //선택된 말과 같은 이미지를 보여준다
         switch(focusedPawn.getCurrentIndex()) { //산텍된 말의 위치에 따라 예외처리
@@ -193,16 +192,41 @@ public class InGameData {
             data.preview.setLocation(boardIndexer[data.preview.getCurrentIndex()].p);   //위 과정에서 계산된 인덱스의 좌표로 미리보기용 말 이동
     }
 
-    public boolean moveOnePawn(Player owner, Pawn p, int end){  //플레이어의 말 하나를 지정된 위치로 이동하는 메소드
-            p.setIndex(boardIndexer[end].currentIndex);//칸 인덱스 갱신
-            if (boardIndexer[end].currentIndex == 0) {  //골인지점을 지나는 경우
-                goWaitingRoom(p, owner);    //대기칸으로 말을 보낸다
-                p.setFinished(true);    //말의 완주 여부 설정
-                activatedPlayer.score++;    //플레이어의 점수 변경
-            }//완주시 대기실로 이동
-            else p.setBounds(boardIndexer[boardIndexer[end].currentIndex].p.x,boardIndexer[boardIndexer[end].currentIndex].p.y,focusedPawn.getWidth(),focusedPawn.getHeight()); //인덱스에 맞춰서 좌표 이동
+//    public boolean moveOnePawn(Player owner, Pawn p, int end){  //플레이어의 말 하나를 지정된 위치로 이동하는 메소드
+//            p.setIndex(boardIndexer[end].currentIndex);//칸 인덱스 갱신
+//            if (boardIndexer[end].currentIndex == 0) {  //골인지점을 지나는 경우
+//                goWaitingRoom(p, owner);    //대기칸으로 말을 보낸다
+//                p.setFinished(true);    //말의 완주 여부 설정
+//                activatedPlayer.score++;    //플레이어의 점수 변경
+//            }//완주시 대기실로 이동
+//            else p.setBounds(boardIndexer[boardIndexer[end].currentIndex].p.x,boardIndexer[boardIndexer[end].currentIndex].p.y,focusedPawn.getWidth(),focusedPawn.getHeight()); //인덱스에 맞춰서 좌표 이동
+//
+//            return catchOpponentPawns(owner == leftPlayer ? rightPlayer : leftPlayer, boardIndexer[end]);   //도착한 위치에서 상대의 말을 잡았는지 여부 반환
+//    }
+    
+    // [수정] 말 하나 이동
+    public boolean moveOnePawn(Player owner, Pawn p, int end) {
+        p.setIndex(boardIndexer[end].currentIndex); 
 
-            return catchOpponentPawns(owner == leftPlayer ? rightPlayer : leftPlayer, boardIndexer[end]);   //도착한 위치에서 상대의 말을 잡았는지 여부 반환
+        if (boardIndexer[end].currentIndex == 0) {
+            goWaitingRoom(p, owner);
+            p.setFinished(true);
+            activatedPlayer.score++;
+            SoundManager.playEffect("finish.wav");
+            return false;
+        } 
+        else {
+            p.setBounds(boardIndexer[boardIndexer[end].currentIndex].p.x,
+                        boardIndexer[boardIndexer[end].currentIndex].p.y,
+                        focusedPawn.getWidth(),
+                        focusedPawn.getHeight());
+
+            // 마법 체크
+            checkMagicTile(p, owner);
+
+            if (p.getCurrentIndex() == 0) return false;
+            return catchOpponentPawns(owner == leftPlayer ? rightPlayer : leftPlayer, boardIndexer[p.getCurrentIndex()]);
+        }
     }
 
     public void goWaitingRoom(Pawn pawn, Player owner) {    //말을 대기칸 좌표로 이동시키는 메소드
@@ -221,30 +245,63 @@ public class InGameData {
         return result;  //결과 반환
     }//catchOpponentPawns()
 
-    public boolean moveAllPawns(Player owner,int start , int end){  //start지점에 위치한 플레이어의 말을 모두 end지점으로 이동
-        Player opponent = owner == leftPlayer ? rightPlayer : leftPlayer;   //상대 플레이어가 누군지 확인
+//    public boolean moveAllPawns(Player owner,int start , int end){  //start지점에 위치한 플레이어의 말을 모두 end지점으로 이동
+//        Player opponent = owner == leftPlayer ? rightPlayer : leftPlayer;   //상대 플레이어가 누군지 확인
+//
+//        for(Pawn p: owner.pawns){
+//            if(p.getCurrentIndex() == start) {
+//                p.setIndex(boardIndexer[end].currentIndex);//칸 인덱스 갱신
+//                if(boardIndexer[end].currentIndex == 0) {   //도착지점이 골인지점을 지나는 경우라면 말을 완주처리
+//                    goWaitingRoom(p,owner);
+//                    p.setFinished(true);
+//                    p.setIcon(new ImageIcon("images/FinishedPawn.png"));
+//                    owner.score++;
+//                }//완주시 대기실로 이동
+//                else p.setLocation(boardIndexer[boardIndexer[end].currentIndex].p); //좌표 이동
+//            }//출발지에 있는 말들 이동
+//        }
+//        if(boardIndexer[end].currentIndex != 0) return catchOpponentPawns(opponent, boardIndexer[end]);  //이동한 자리에 있는 상대말 잡기
+//        return false;
+//    }
+    
+    // [수정] 업힌 말들 모두 이동 (중복 팝업 해결 버전)
+    public boolean moveAllPawns(Player owner, int start, int end) {
+        Player opponent = owner == leftPlayer ? rightPlayer : leftPlayer;
+        boolean isGoal = (boardIndexer[end].currentIndex == 0);
+        Pawn movedPawn = null; // 이동한 그룹의 대표 말 하나
 
-        for(Pawn p: owner.pawns){
-            if(p.getCurrentIndex() == start) {
-                p.setIndex(boardIndexer[end].currentIndex);//칸 인덱스 갱신
-                if(boardIndexer[end].currentIndex == 0) {   //도착지점이 골인지점을 지나는 경우라면 말을 완주처리
-                    goWaitingRoom(p,owner);
+        // 1. 일단 모든 말을 목표 지점으로 이동 (그래픽 처리)
+        for (Pawn p : owner.pawns) {
+            if (p.getCurrentIndex() == start) {
+                p.setIndex(boardIndexer[end].currentIndex);
+
+                if (isGoal) {
+                    goWaitingRoom(p, owner);
                     p.setFinished(true);
                     p.setIcon(new ImageIcon("images/FinishedPawn.png"));
                     owner.score++;
-                }//완주시 대기실로 이동
-                else p.setLocation(boardIndexer[boardIndexer[end].currentIndex].p); //좌표 이동
-            }//출발지에 있는 말들 이동
+                    SoundManager.playEffect("finish.wav");
+                } else {
+                    p.setLocation(boardIndexer[boardIndexer[end].currentIndex].p);
+                    movedPawn = p; // 대표 말 지정
+                }
+            }
         }
 
+        // 2. 완주가 아닐 때만 마법 발판 체크 (반복문 밖에서 1회만 실행!)
+        if (!isGoal && movedPawn != null) {
+            // ★ 여기서 딱 한 번만 호출합니다. (checkMagicTile 안에서 그룹 전체를 처리함)
+            checkMagicTile(movedPawn, owner);
+        }
 
-
-        if(boardIndexer[end].currentIndex != 0) return catchOpponentPawns(opponent, boardIndexer[end]);  //이동한 자리에 있는 상대말 잡기
+        // 3. 잡기 로직 수행
+        // 마법으로 인해 위치가 변했을 수 있으므로, movedPawn의 최종 위치를 기준으로 잡기 시도
+        if (!isGoal && movedPawn != null && movedPawn.getCurrentIndex() != 0) {
+            return catchOpponentPawns(opponent, boardIndexer[movedPawn.getCurrentIndex()]);
+        }
         return false;
     }
-
-
-
+    
     //초기화 메소드
     public void InGameData_init(){
 
@@ -263,7 +320,107 @@ public class InGameData {
         }
         //다음 게임 시작 시 왼쪽 플레이어부터 시작하도록 설정
         activatedPlayer= leftPlayer;
-
     }
 
+    // [도우미 함수] 이미지를 경로에서 불러와서 64x64 크기의 아이콘으로 만들어주는 함수
+    private ImageIcon getScaledIcon(String filename) {
+        ImageIcon originalIcon = new ImageIcon("images/" + filename); // images 폴더 안의 파일을 불러옴
+        Image img = originalIcon.getImage(); // 이미지 데이터 추출
+        Image newImg = img.getScaledInstance(64, 64, Image.SCALE_SMOOTH); // 64x64 크기로 부드럽게 조절
+        return new ImageIcon(newImg); // 새로운 아이콘 반환
+    }
+
+    // [핵심 로직] 마법 발판 체크 및 실행
+    public void checkMagicTile(Pawn p, Player owner) {
+        int current = p.getCurrentIndex();
+        Player opponent = (owner == leftPlayer) ? rightPlayer : leftPlayer;
+        
+        // 그룹(업힌 말) 찾기
+        java.util.List<Pawn> groupPawns = new java.util.ArrayList<>();
+        for(Pawn ally : owner.pawns) {
+            if(ally.getCurrentIndex() == current && !ally.isFinished()) {
+                groupPawns.add(ally);
+            }
+        }
+
+        // 1. [공격] 10번 칸(좌측 상단): 파이어볼 (fire.png 사용)
+        if (current == 10) {
+            SoundManager.playEffect("trap.wav"); // 사운드 재생
+            ImageIcon fireIcon = getScaledIcon("fire.png"); // 아이콘 준비
+
+            JOptionPane.showMessageDialog(null, 
+                "🔥파이어 볼 발동!🔥\n상대방 말 하나를 공격하여 집으로 보냅니다!", 
+                "공격 마법", 
+                JOptionPane.INFORMATION_MESSAGE, 
+                fireIcon); // 아이콘 적용
+
+            boolean attacked = false;
+            for (Pawn op : opponent.pawns) {
+                if (op.getCurrentIndex() != 0 && !op.isFinished()) {
+                    goWaitingRoom(op, opponent); 
+                    op.setIndex(0);
+                    op.setLocation(owner == leftPlayer ? rightPawnWaiting[op.pawnNumber] : leftPawnWaiting[op.pawnNumber]); 
+                    attacked = true;
+                    break; 
+                }
+            }
+            if(attacked) {
+                JOptionPane.showMessageDialog(null, "상대 말이 불에 타서 집으로 도망갔습니다!", "공격 성공", JOptionPane.PLAIN_MESSAGE, fireIcon);
+            } else {
+                 JOptionPane.showMessageDialog(null, "공격할 상대 말이 없어 마법이 빗나갔습니다. (까비!)", "공격 실패", JOptionPane.PLAIN_MESSAGE, fireIcon);
+            }
+            GameManager.getInstance().get_inGame().repaint();
+            return;
+        }
+
+        // 2. [함정] 15번 칸(좌측 하단): 랜덤 함정 (trap.png 사용)
+        if (current == 15) {
+            SoundManager.playEffect("trap.wav"); // 사운드 재생
+            ImageIcon trapIcon = getScaledIcon("trap.png"); // 아이콘 준비
+
+            int randomTrap = (int)(Math.random() * 3); // 0, 1, 2 랜덤
+
+            if (randomTrap == 0) { // 미끄러짐 (뒤로 1칸)
+                JOptionPane.showMessageDialog(null, "⚡함정 발동 (1/3)!⚡\n[미끄러짐] 바닥이 미끄러워 뒤로 1칸 밀려납니다!", "함정 발동", JOptionPane.WARNING_MESSAGE, trapIcon);
+                int targetIdx = 14; 
+                Point targetPoint = boardIndexer[targetIdx].p;
+                for(Pawn ally : groupPawns) { ally.setIndex(targetIdx); ally.setLocation(targetPoint); }
+            }
+            else if (randomTrap == 1) { // 강풍 (뒤로 3칸)
+                JOptionPane.showMessageDialog(null, "⚡함정 발동 (2/3)!⚡\n[강풍] 강력한 바람에 날려 뒤로 3칸 이동합니다!", "함정 발동", JOptionPane.WARNING_MESSAGE, trapIcon);
+                int targetIdx = 12; 
+                Point targetPoint = boardIndexer[targetIdx].p;
+                for(Pawn ally : groupPawns) { ally.setIndex(targetIdx); ally.setLocation(targetPoint); }
+            }
+            else { // 블랙홀 (대기실행)
+                JOptionPane.showMessageDialog(null, "⚡함정 발동 (3/3)!⚡\n[블랙홀] 바닥이 무너져 대기실로 추락합니다!!!", "함정 발동", JOptionPane.ERROR_MESSAGE, trapIcon);
+                for(Pawn ally : groupPawns) { ally.setIndex(0); goWaitingRoom(ally, owner); }
+            }
+            
+            GameManager.getInstance().get_inGame().repaint();
+            return;
+        }
+
+        // 3. [텔레포트] 23번 칸(정중앙): 워프 (wrap.png 사용)
+        if (current == 23) {
+            SoundManager.playEffect("warp.wav"); // 사운드 재생
+            ImageIcon warpIcon = getScaledIcon("warp.png"); // 아이콘 준비 (wrap.png 사용)
+
+            JOptionPane.showMessageDialog(null, 
+                "🌀차원 이동!🌀\n골인 지점 앞으로 순간이동합니다!", 
+                "워프 성공", 
+                JOptionPane.INFORMATION_MESSAGE, 
+                warpIcon); // 아이콘 적용
+            
+            int targetIdx = 19;
+            Point targetPoint = boardIndexer[targetIdx].p;
+            
+            for(Pawn ally : groupPawns) {
+                ally.setIndex(targetIdx);
+                ally.setLocation(targetPoint);
+            }
+            GameManager.getInstance().get_inGame().repaint();
+            return;
+        }
+    }    
 }

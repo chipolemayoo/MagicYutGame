@@ -40,7 +40,8 @@ public class MainPanel extends JPanel{
 
 
         showMenu();
-      //  showInGame();
+        //  showInGame();
+        SoundManager.playBGM("bgm.wav");
 }
 
     public void showMenu(){
